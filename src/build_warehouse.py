@@ -41,6 +41,21 @@ STATES = {
     "DEE": "Sachsen-Anhalt", "DEF": "Schleswig-Holstein", "DEG": "Thüringen",
 }
 
+# Buyer master data: the same buyer appears under many spellings. (pattern, city or None, canonical name)
+BUYER_ALIASES = [
+    (r"beschaffungsamt des bmi", None, "Beschaffungsamt des BMI (BeschA)"),
+    (r"itzbund|informationstechnikzentrum bund", None, "ITZBund"),
+    (r"hessische zentrale für datenverarbeitung", None, "Hessische Zentrale für Datenverarbeitung (HZD)"),
+    (r"bundesagentur für arbeit", None, "Bundesagentur für Arbeit"),
+    (r"drv bund|deutsche rentenversicherung bund", None, "Deutsche Rentenversicherung Bund"),
+    (r"bayerische[nms]? landesamt für steuern", None, "Bayerisches Landesamt für Steuern"),
+    (r"it[ .-]?baden-württemberg|bitbw", None, "IT Baden-Württemberg (BITBW)"),
+    (r"it\.niedersachsen", None, "IT.Niedersachsen"),
+    (r"bundesamt für ausrüstung, informationstechnik", None, "BAAINBw (Bundeswehr procurement)"),
+    (r"amt für recht, vergabe und versicherungen", "Düsseldorf", "Landeshauptstadt Düsseldorf"),
+    (r"amt für recht, vergabe und versicherungen", "Köln", "Stadt Köln"),
+]
+
 LEGAL_FORMS = r"\b(gmbh|mbh|ag|se|kg|kgaa|co|ohg|gbr|ug|haftungsbeschränkt|ltd|limited|inc|llc|bv|b\.v|sa|s\.a|sarl|srl|spa|plc|ev|e\.v)\b"
 
 
@@ -50,6 +65,14 @@ def pick_text(value):
         return []
     texts = value.get("deu") or value.get("mul") or next(iter(value.values()))
     return texts if isinstance(texts, list) else [texts]
+
+
+def canonical_buyer(name, city):
+    lowered = name.lower()
+    for pattern, alias_city, canonical in BUYER_ALIASES:
+        if re.search(pattern, lowered) and (alias_city is None or alias_city == city):
+            return canonical
+    return name
 
 
 def normalise_name(name):
@@ -107,7 +130,9 @@ def parse_awards(notices):
         main_cpv = (n.get("main-classification-proc") or n.get("classification-cpv") or [""])[0]
         legal = (n.get("buyer-legal-type") or [None])[0]
         nuts = (n.get("place-of-performance-subdiv-lot") or [""])[0]
-        buyer = (pick_text(n.get("buyer-name")) or [""])[0]
+        buyer_raw = (pick_text(n.get("buyer-name")) or [""])[0]
+        buyer_city = (pick_text(n.get("buyer-city")) or [""])[0]
+        buyer = canonical_buyer(buyer_raw, buyer_city)
         bids, sme_bids = count_bids(n)
         value, value_status = notice_value(n)
         estimate = to_number(n.get("estimated-value-proc"))
@@ -122,8 +147,9 @@ def parse_awards(notices):
             "contract_date": ((n.get("contract-conclusion-date") or [""])[0][:10] or None),
             "title": (pick_text(n.get("title-proc")) or pick_text(n.get("title-lot")) or [""])[0],
             "buyer_name": buyer,
+            "buyer_name_raw": buyer_raw,
             "buyer_key": normalise_name(buyer),
-            "buyer_city": (pick_text(n.get("buyer-city")) or [""])[0],
+            "buyer_city": buyer_city,
             "buyer_legal_type": legal,
             "buyer_level": BUYER_LEVEL.get(legal, "Other / unknown"),
             "main_cpv": main_cpv,
