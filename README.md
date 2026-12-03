@@ -1,5 +1,7 @@
 # Public Tender Market Intelligence: where should an IT consultancy bid?
 
+🔗 **Live dashboard:** [public-tender-intelligence.streamlit.app](https://public-tender-intelligence.streamlit.app)
+
 Business analytics on **10,421 real contract awards** of German public buyers for IT services and software (TED, Jan 2024 – Nov 2026), plus a weekly pipeline that ranks the tenders that are **open right now**.
 
 ![Bid list in the dashboard](reports/figures/dashboard_bid_list.png)
@@ -120,9 +122,7 @@ The open tenders of 3 Dec 2026:
 
 ## Dashboard
 
-```
-streamlit run dashboard/app.py
-```
+Online: [public-tender-intelligence.streamlit.app](https://public-tender-intelligence.streamlit.app) · locally: `streamlit run dashboard/app.py`
 
 The dashboard has four tabs:
 - **Market:** KPIs, monthly trend and regions.
