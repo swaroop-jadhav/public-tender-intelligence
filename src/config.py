@@ -32,3 +32,12 @@ AWARD_FIELDS = [
     "winner-name", "winner-identifier", "winner-city", "winner-country", "winner-size",
     "winner-decision-date", "contract-conclusion-date",
 ]
+
+# Open contract notices (tenders you can still bid on), see download_open.py
+OPEN_FIELDS = ["publication-number", "publication-date", "notice-type", "procedure-identifier", "procedure-type",
+               "title-proc", "description-proc", "buyer-name", "buyer-city", "buyer-legal-type",
+               "main-classification-proc", "classification-cpv", "contract-nature", "framework-agreement-lot",
+               "dps-usage-lot", "award-criterion-type-lot", "place-of-performance-subdiv-lot",
+               "estimated-value-proc", "estimated-value-cur-proc", "estimated-value-lot",
+               "framework-maximum-value-lot", "duration-period-value-lot", "duration-period-unit-lot",
+               "deadline-receipt-tender-date-lot", "deadline-receipt-request-date-lot", "submission-url-lot"]
