@@ -11,6 +11,7 @@ import duckdb
 import pandas as pd
 
 import config
+import topics
 
 MIN_PLAUSIBLE_VALUE = 1_000      # values below this are placeholders (0.01 EUR, 1 EUR, ...)
 
@@ -52,6 +53,8 @@ BUYER_ALIASES = [
     (r"it[ .-]?baden-württemberg|bitbw", None, "IT Baden-Württemberg (BITBW)"),
     (r"it\.niedersachsen", None, "IT.Niedersachsen"),
     (r"bundesamt für ausrüstung, informationstechnik", None, "BAAINBw (Bundeswehr procurement)"),
+    (r"db systel", None, "DB Systel GmbH"),
+    (r"max-planck-gesellschaft.*generalverwaltung", None, "Max-Planck-Gesellschaft (Generalverwaltung)"),
     (r"amt für recht, vergabe und versicherungen", "Düsseldorf", "Landeshauptstadt Düsseldorf"),
     (r"amt für recht, vergabe und versicherungen", "Köln", "Stadt Köln"),
 ]
@@ -102,6 +105,15 @@ def count_bids(notice):
     return first, None
 
 
+def plausible_bids(bids, sme_bids):
+    """An award notice has at least one bid, so 0 or negative counts are data errors (A6)."""
+    if bids is None or bids < 1:
+        return None, None
+    if sme_bids is not None and (sme_bids < 0 or sme_bids > bids):
+        sme_bids = None
+    return bids, sme_bids
+
+
 def notice_value(notice):
     """Total awarded value in EUR and where it came from.
 
@@ -133,7 +145,7 @@ def parse_awards(notices):
         buyer_raw = (pick_text(n.get("buyer-name")) or [""])[0]
         buyer_city = (pick_text(n.get("buyer-city")) or [""])[0]
         buyer = canonical_buyer(buyer_raw, buyer_city)
-        bids, sme_bids = count_bids(n)
+        bids, sme_bids = plausible_bids(*count_bids(n))
         value, value_status = notice_value(n)
         estimate = to_number(n.get("estimated-value-proc"))
         natures = sorted(set(n.get("contract-nature", [])))
@@ -220,10 +232,16 @@ def main():
     con = duckdb.connect(str(db_path))
     con.execute("CREATE TABLE awards AS SELECT * FROM awards")
     con.execute("CREATE TABLE award_winners AS SELECT * FROM winners")
+    award_topics = pd.DataFrame(
+        [(nid, t) for nid, title in zip(awards["notice_id"], awards["title"]) for t in topics.topics_for(title)],
+        columns=["notice_id", "topic"],
+    )
+    con.execute("CREATE TABLE award_topics AS SELECT * FROM award_topics")
     con.close()
 
     print(f"awards:        {len(awards):,} rows")
     print(f"award_winners: {len(winners):,} rows")
+    print(f"award_topics:  {len(award_topics):,} rows")
     print("value status:", awards["value_status"].value_counts().to_dict())
     print("market:", awards["market"].value_counts().to_dict())
     print(f"Saved {db_path}")

@@ -36,3 +36,7 @@ SELECT
     m.value_eur / greatest(m.n_winners, 1)      AS value_share_eur
 FROM award_winners w
 JOIN market m USING (notice_id);
+
+-- One row per notice and topic (a notice can have several topics, or none)
+CREATE OR REPLACE VIEW market_topics AS
+SELECT m.*, t.topic FROM market m JOIN award_topics t USING (notice_id);
