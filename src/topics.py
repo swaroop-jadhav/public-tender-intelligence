@@ -21,7 +21,7 @@ TOPICS = {
     ),
     "Cloud, hosting & operations": (
         r"cloud|rechenzentr|hosting|betrieb|\bserver|infrastruktur|netzwerk|netz\b|storage|speichersystem|backup"
-        r"|virtualisier|housing|managed|cluster|breitband|glasfaser|wirtschaftlichkeitslücke|wlan|telefon|\bvoip\b"
+        r"|virtualisier|housing|managed|cluster|wlan|telefon|\bvoip\b"
     ),
     "IT security": (
         r"sicherheit|security|\bsoc\b|siem|penetration|pentest|isms|firewall|cyber|detection|response"
@@ -46,6 +46,7 @@ TOPICS = {
         r"hardware|notebook|laptop|\bpc\b|arbeitsplatzrechner|drucker|monitor|endgerät|tablet|smartphone"
         r"|mobilfunk|ipad|display|beamer"
     ),
+    "Broadband networks": r"breitband|glasfaser|wirtschaftlichkeitslücke|gigabit|\bftth\b|netzausbau",
     "Healthcare IT": r"krankenhaus|klinik|\bkis\b|patient|pflegedokumentation|labor|radiolog|pacs|medizin|medication|orbis|\bkhzg\b",
     "Education IT": r"schul|lernplattform|lernmanagement|bildung|digitalpakt|unterricht",
 }
@@ -53,4 +54,8 @@ TOPICS = {
 
 def topics_for(title):
     text = (title or "").lower()
-    return [topic for topic, pattern in TOPICS.items() if re.search(pattern, text)]
+    found = [topic for topic, pattern in TOPICS.items() if re.search(pattern, text)]
+    # Broadband concessions mention "Betrieb" (operation of the network), which is not IT operations
+    if "Broadband networks" in found:
+        return ["Broadband networks"]
+    return found
